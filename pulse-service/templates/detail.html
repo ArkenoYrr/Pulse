@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Заявка {{ r.request_number }} · Пульс{% endblock %}
+{% macro edit(action, title) %}
+<details>
+  <summary>{{ title }}</summary>
+  <form method="post" action="{{ url_for('change',rid=r.id,action=action) }}">
+    {{ token() }}{{ caller() }}
+  </form>
+</details>
+{% endmacro %}
+{% macro picker(assistant=false) %}
+<label>Мастер
+  <select name="master" required>
+    <option value="">Выберите исполнителя</option>
+    {% for m in masters if not assistant or m.id != r.master_id %}
+    <option value="{{ m.id }}" {% if m.id==r.master_id %}selected{% endif %}>{{ m.full_name }}</option>
+    {% endfor %}
+  </select>
+</label>
+{% endmacro %}
+{% block content %}
+<a href="{{ url_for('registry',selected=r.id) }}">← К очереди</a>
+<div class="heading"><h1>Заявка № {{ r.request_number }}</h1>{{ badge(r) }}</div>
+<div class="case">
+  <div>
+    <section>
+      <h2>{{ r.equipment }} · {{ r.model }}</h2>
+      <p class="problem">{{ r.description }}</p>
+      <dl>
+        <dt>Неисправность</dt><dd>{{ r.fault }}</dd>
+        <dt>Приоритет</dt><dd>{{ {'high':'Высокий','normal':'Обычный','low':'Низкий'}[r.priority] }}</dd>
+        <dt>Заказчик</dt><dd>{{ r.client }}<small>{{ r.phone or 'Телефон не указан' }}</small></dd>
+        <dt>Мастер</dt><dd>{{ r.master or 'Не назначен' }}</dd>
+        {% if assistants %}<dt>Помощники</dt><dd>{{ assistants|join(', ',attribute='full_name') }}</dd>{% endif %}
+      </dl>
+    </section>
+    <section>
+      <h2>История ремонта</h2>
+      <div class="timeline">
+        <article>Заявка принята<small>{{ date(r.created_at) }}</small></article>
+        {% if r.repair_started_at %}<article>Начало работ<small>{{ date(r.repair_started_at) }}</small></article>{% endif %}
+        {% for c in comments %}
+        <article><b>{{ c.full_name }}</b><small>{{ date(c.created_at) }}</small><p>{{ c.body }}</p></article>
+        {% endfor %}
+        {% if r.completed_at %}<article>Ремонт завершён<small>{{ date(r.completed_at) }}</small><p>{{ r.work_report or '' }}</p></article>{% endif %}
+      </div>
+      <h3>Материалы</h3>
+      {% for p in parts %}<div class="pair"><span>{{ p.name }}</span><b>{{ p.quantity }} шт.</b></div>
+      {% else %}<small>Заказов пока нет.</small>{% endfor %}
+    </section>
+  </div>
+  <aside>
+    <section>
+      <small>Согласованный срок</small><h2>{{ date(r.due_at) }}</h2>
+      {% for c in changes %}<p>{{ date(c.old_due_at) }} → {{ date(c.new_due_at) }}<br>{{ c.agreement_note }}</p>{% endfor %}
+    </section>
+    {% if r.stage=='ready' %}
+    <section><h2>Оценка обслуживания</h2>
+      <a href="{{ survey }}"><img width="160" src="{{ url_for('static',filename='feedback.svg') }}" alt="QR-код опроса"><br>Открыть анкету</a>
+    </section>
+    {% else %}
+    {% if session.role in ('operator','client') %}
+    {% call edit('description','Уточнить проблему') %}
+      <label>Описание<textarea name="description" maxlength="4000" required>{{ r.description }}</textarea></label>
+      <button>Сохранить</button>
+    {% endcall %}
+    {% endif %}
+    {% if session.role=='operator' and r.stage=='new' %}
+    {% call edit('assign','Назначить мастера') %}
+      {{ picker() }}
+      <label>Приоритет<select name="priority">
+        {% for k,v in [('low','Низкий'),('normal','Обычный'),('high','Высокий')] %}
+        <option value="{{ k }}" {% if k==r.priority %}selected{% endif %}>{{ v }}</option>
+        {% endfor %}
+      </select></label>
+      {% if not r.due_at %}<label>Срок<input type="datetime-local" name="due"></label>{% endif %}
+      <button>Сохранить назначение</button>
+    {% endcall %}
+    {% endif %}
+    {% if r.master_id and (session.role=='operator' or session.uid==r.master_id) %}
+    {% call edit('stage','Изменить этап') %}
+      <label>Следующий этап<select name="stage">
+        {% for s in stages if s.code in allowed %}<option value="{{ s.code }}">{{ s.name }}</option>{% endfor %}
+      </select></label>
+      {% if 'ready' in allowed %}<label>Отчёт при завершении<textarea name="report" placeholder="Работы, время и материалы"></textarea></label>{% endif %}
+      <button>Подтвердить переход</button>
+    {% endcall %}
+    {% endif %}
+    {% if session.role=='master' %}
+    {% call edit('comment','Комментарий и помощь') %}
+      <label>Сообщение<textarea name="body" required></textarea></label>
+      <button>Добавить</button>
+      <button class="quiet" formaction="{{ url_for('change',rid=r.id,action='help') }}">Запросить помощь</button>
+    {% endcall %}
+    {% call edit('part','Заказать материалы') %}
+      <label>Наименование<input name="name" maxlength="150" required></label>
+      <label>Количество<input name="quantity" type="number" min="1" max="100000" required></label>
+      <button>Записать</button>
+    {% endcall %}
+    {% endif %}
+    {% if session.role=='manager' and r.master_id %}
+    {% call edit('assist','Подключить помощника') %}
+      {{ picker(true) }}<button>Назначить помощника</button>
+    {% endcall %}
+    {% endif %}
+    {% if session.role=='manager' and r.due_at %}
+    {% call edit('extend','Продлить срок') %}
+      <label>Новая дата<input name="due" type="datetime-local" required></label>
+      <label>Когда и как клиент подтвердил согласие<textarea name="agreement" required></textarea></label>
+      <button>Продлить срок</button>
+    {% endcall %}
+    {% endif %}
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

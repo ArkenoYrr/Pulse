@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}События · Пульс{% endblock %}
+{% block content %}
+<h1>События</h1>
+<section class="events">
+{% for i in items %}
+  <article class="pair">
+    <div><small>{{ date(i.created_at) }}</small>
+      <a href="{{ url_for('detail',rid=i.request_id) }}">№ {{ i.request_number }}</a>
+      {{ i.message }}
+    </div>
+    {% if not i.is_read %}
+    <form method="post" action="{{ url_for('read_notice',nid=i.id) }}">{{ token() }}<button class="quiet">Прочитано</button></form>
+    {% else %}<small>Прочитано</small>{% endif %}
+  </article>
+{% else %}Уведомлений пока нет.{% endfor %}
+</section>
+{% endblock %}

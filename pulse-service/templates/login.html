@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Вход · Пульс{% endblock %}
+{% block content %}
+<div class="entry">
+  <div class="art">
+    {{ logo() }}
+    <div class="appliance" aria-hidden="true">
+      <div class="controls"><i></i><i></i><b></b></div>
+      <div class="drum"><div class="glass"></div></div>
+    </div>
+    <strong>Сервисный центр<br>«БытСервис»</strong>
+  </div>
+  <form method="post" class="signin">
+    {{ token() }}
+    <h1>Вход в Пульс</h1>
+    {% if config.DEMO_ACCOUNTS %}
+      <label>Учебная запись
+        <select name="login" required autofocus>
+          <option value="operator">Оператор</option>
+          <option value="client">Клиент</option>
+          <option value="master">Основной мастер</option>
+          <option value="helper">Мастер-помощник</option>
+          <option value="manager">Менеджер по качеству</option>
+        </select>
+      </label>
+    {% else %}
+      <label>Логин<input name="login" maxlength="80" autocomplete="username" required autofocus></label>
+    {% endif %}
+    <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+    <button>Войти</button>
+  </form>
+</div>
+{% endblock %}

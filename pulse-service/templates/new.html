@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Создание заявки · Пульс{% endblock %}
+{% block content %}
+<a href="{{ url_for('registry') }}">← К очереди</a>
+<h1>Новая заявка</h1>
+<form method="post" class="intake">
+  {{ token() }}
+  <section>
+    <h2>Регистрация</h2>
+    <label>Номер заявки<input name="number" required maxlength="40"></label>
+    {% if session.role=='operator' %}
+    <label>Клиент и телефон<select name="client" required>
+      {% for c in clients %}<option value="{{ c.id }}">{{ c.full_name }} · {{ c.phone }}</option>{% endfor %}
+    </select></label>
+    <label>Согласованный срок<input type="datetime-local" name="due"></label>
+    {% else %}<small>Заявитель</small>{{ session.name }}{% endif %}
+  </section>
+  <section>
+    <h2>Диагностика</h2>
+    <label>Техника<select name="model" required>
+      {% for m in models %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+    </select></label>
+    <label>Неисправность<select name="fault" required>
+      {% for f in faults %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}
+    </select></label>
+    <label>Описание проблемы<textarea name="description" required maxlength="4000"></textarea></label>
+    <button>Зарегистрировать</button>
+  </section>
+</form>
+{% endblock %}

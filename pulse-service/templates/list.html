@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Очередь заявок · Пульс{% endblock %}
+{% block content %}
+<div class="heading">
+  <h1>Очередь заявок</h1>
+  {% if session.role in ('operator','client') %}<a class="button" href="{{ url_for('create') }}">＋ Создать заявку</a>{% endif %}
+</div>
+<div class="filters" aria-label="Фильтр по этапу">
+{% for code, label in [('','Все'),('new','Новые'),('in_progress','В ремонте'),('waiting_parts','Ждут деталей'),('ready','Готовы')] %}
+  <a href="{{ url_for('registry',q=q,stage=code) }}" {% if stage==code %}aria-current="true"{% endif %}>
+    {{ label }} <b>{{ counts[code] }}</b>
+  </a>
+{% endfor %}
+</div>
+<div class="inbox">
+  <section class="queue">
+    <form class="search">
+      <input type="hidden" name="stage" value="{{ stage }}">
+      <input type="search" name="q" aria-label="Поиск заявок" value="{{ q }}" placeholder="Номер, модель, клиент…">
+      <button class="quiet">Найти</button>
+    </form>
+    {% if q or stage %}<a class="reset" href="{{ url_for('registry') }}">Сбросить фильтры</a>{% endif %}
+    {% for item in cards %}
+    <a class="row" href="{{ url_for('registry', q=q,stage=stage,selected=item.id,_anchor='preview') }}" {% if item.id==selected.id %}aria-current="true"{% endif %}>
+      <div class="pair"><span class="num">№ {{ item.request_number }}</span>{{ badge(item) }}</div>
+      <strong>{{ item.equipment }} · {{ item.model }}</strong>
+      <small>{{ item.client }}</small>
+    </a>
+    {% else %}<p class="empty">Заявки не найдены.</p>{% endfor %}
+  </section>
+  {% if selected %}
+  {% set r = selected %}
+  <section class="preview" id="preview">
+    <div class="pair"><span class="num">Заявка № {{ r.request_number }}</span>{{ badge(r) }}</div>
+    <h2>{{ r.equipment }}<small>{{ r.model }}</small></h2>
+    <p class="problem">{{ r.description }}</p>
+    <dl>
+      <dt>Заказчик</dt><dd>{{ r.client }}</dd>
+      <dt>Мастер</dt><dd>{{ r.master or 'Назначение ожидается' }}</dd>
+      <dt>Принята</dt><dd>{{ date(r.created_at) }}</dd>
+      <dt>Срок</dt><dd {% if r.due_at and r.due_at < now and r.stage!='ready' %}class="late"{% endif %}>{{ date(r.due_at) }}</dd>
+    </dl>
+    <a class="button" href="{{ url_for('detail',rid=r.id) }}">Открыть заявку →</a>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

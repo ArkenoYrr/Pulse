@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Пульс{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+</head>
+<body class="{{ 'inside' if session.uid else 'guest' }}">
+{% macro token() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+{% macro logo() %}<a class="brand" href="{{ url_for('registry') }}"><i aria-hidden="true"></i>Пульс</a>{% endmacro %}
+{% macro date(value) %}{{ value.strftime('%d.%m.%Y в %H:%M') if value else 'Не указан' }}{% endmacro %}
+{% macro badge(r) %}<span class="badge {{ r.stage }}">{{ r.status }}</span>{% endmacro %}
+{% if session.uid %}
+<header>
+  {{ logo() }}
+  <nav aria-label="Меню">
+    {% for route, label in [('registry','Заявки'),('notices','События'),('reports','Статистика')] %}
+      {% if route != 'reports' or session.role in ('operator','manager') %}
+      <a href="{{ url_for(route) }}" {% if request.endpoint==route or (route=='registry' and request.endpoint in ['create','detail']) %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+  <form method="post" action="{{ url_for('logout') }}" class="profile">
+    {{ token() }}<span>{{ session.name }}</span><button class="quiet">Выйти</button>
+  </form>
+</header>
+{% endif %}
+<main>
+{% for msg in get_flashed_messages() %}<p role="status" class="alert">{{ msg }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Статистика · Пульс{% endblock %}
+{% block content %}
+<h1>Статистика ремонта</h1>
+<div class="stats">
+  <section><h2>Готовы к выдаче</h2><strong>{{ total }}</strong></section>
+  <section><h2>Среднее время до готовности</h2><strong>{{ (hours|string + ' ч') if hours is not none else 'Нет данных' }}</strong></section>
+</div>
+<section class="chart">
+  <h2>Неисправности по всем заявкам</h2>
+  {% set total_count = faults | sum(attribute='request_count') %}
+  {% for f in faults %}
+  <div class="pair"><span>{{ f.fault_type }}</span><b>{{ f.request_count }}</b></div>
+  <progress aria-label="{{ f.fault_type }}" max="{{ total_count or 1 }}" value="{{ f.request_count }}"></progress>
+  {% endfor %}
+</section>
+{% endblock %}
